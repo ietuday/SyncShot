@@ -408,3 +408,7 @@ If `complete-provider-pilot.py --download` previously downloaded `scene-0001.mp4
 ## Phase 9.25 — Staged provider-demo verification reports
 
 The verified provider demo now stages and flushes the JSON report before beginning FFmpeg assembly. After successful video publication, the report is published with an exclusive hard-link operation so an existing report is never overwritten. If rendering fails, no final report is published. If report publication fails after video assembly, the finished video is preserved for manual recovery. No provider-generation requests are made by this stage.
+
+### Shorts framing
+
+Shorts default to `fit-blur` (also selected by an empty `SmartShortsCrop` configuration): the entire rendered frame is fitted into a 1080×1920 canvas with a blurred background. Explicit `center`, `left`, `right`, and `pan` modes retain their cropping behavior. The landscape video renderer is unchanged. The fit mode cannot recover content already cropped during earlier rendering stages.

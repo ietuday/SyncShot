@@ -2,6 +2,10 @@ package stages
 
 import (
  "math"
+ "fmt"
+ "os/exec"
+ "path/filepath"
+ "encoding/json"
  "strings"
  "testing"
 )
@@ -42,4 +46,40 @@ func TestSmartCropFilter(t *testing.T) {
   if err!=nil || !strings.Contains(got,want){t.Fatalf("mode=%s got %q error=%v",mode,got,err)}
  }
  if _,err:=SmartCropFilter("face_ai");err==nil{t.Fatal("invalid crop mode accepted")}
+}
+
+func TestFitBlurDefault(t *testing.T) {
+ defaultFilter, err := SmartCropFilter("")
+ if err != nil { t.Fatal(err) }
+ explicitFilter, err := SmartCropFilter("fit-blur")
+ if err != nil || defaultFilter != explicitFilter { t.Fatalf("default differs: %v", err) }
+ for _, part := range []string{"force_original_aspect_ratio=decrease", "boxblur=", "[background][foreground]overlay=", "shortest=1[v]"} {
+  if !strings.Contains(defaultFilter, part) { t.Fatalf("missing %s", part) }
+ }
+}
+
+func TestFitBlurMedia(t *testing.T) {
+ for _, bin := range []string{"ffmpeg", "ffprobe"} {
+  if _, err := exec.LookPath(bin); err != nil { t.Skipf("%s unavailable", bin) }
+ }
+ filter, err := SmartCropFilter("")
+ if err != nil { t.Fatal(err) }
+ for _, tc := range []struct{name string; w,h int}{
+  {"landscape",640,360}, {"portrait",360,640}, {"square",480,480}, {"four_by_three",640,480},
+ } {
+  t.Run(tc.name, func(t *testing.T) {
+   out := filepath.Join(t.TempDir(), "short.mp4")
+   input := fmt.Sprintf("testsrc2=size=%dx%d:rate=24:duration=0.25",tc.w,tc.h)
+   cmd := exec.Command("ffmpeg","-v","error","-y","-filter_complex_threads","1","-f","lavfi","-i",input,"-f","lavfi","-i","sine=duration=0.25","-filter_complex",filter,"-map","[v]","-map","1:a","-c:v","libx264","-threads","2","-pix_fmt","yuv420p","-c:a","aac",out)
+   if b, err := cmd.CombinedOutput(); err != nil { t.Fatalf("render: %v: %s",err,b) }
+   b, err := exec.Command("ffprobe","-v","error","-show_entries","stream=codec_type,width,height,sample_aspect_ratio:format=duration","-of","json",out).Output()
+   if err != nil { t.Fatal(err) }
+   var probe struct {
+    Streams []struct { CodecType string `json:"codec_type"`; Width int; Height int; SAR string `json:"sample_aspect_ratio"` }
+    Format struct { Duration string }
+   }
+   if err := json.Unmarshal(b,&probe); err != nil { t.Fatal(err) }
+   if len(probe.Streams)!=2 || probe.Streams[0].CodecType!="video" || probe.Streams[0].Width!=1080 || probe.Streams[0].Height!=1920 || probe.Streams[0].SAR!="1:1" || probe.Streams[1].CodecType!="audio" || probe.Format.Duration!="0.250000" { t.Fatalf("unexpected output: %s",b) }
+  })
+ }
 }

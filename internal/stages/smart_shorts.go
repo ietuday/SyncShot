@@ -31,12 +31,14 @@ func PlanSmartShorts(totalSeconds float64, maxSeconds int, sceneSeconds float64)
  return clips,nil
 }
 
-// SmartCropFilter chooses a portrait crop and preserves aspect ratio.
+// SmartCropFilter chooses portrait framing. The default preserves the entire frame.
 // 'pan' keeps the existing animated central crop behavior.
 func SmartCropFilter(mode string) (string,error) {
  pos:="(in_w-1080)/2"
  switch mode {
- case "","center": 
+ case "", "fit-blur":
+  return "[0:v]split=2[bg][fg];[bg]scale=270:480:force_original_aspect_ratio=increase:force_divisible_by=2,crop=270:480,boxblur=12:2,scale=1080:1920,setsar=1[background];[fg]scale=1080:1920:force_original_aspect_ratio=decrease:force_divisible_by=2,setsar=1[foreground];[background][foreground]overlay=(W-w)/2:(H-h)/2:shortest=1[v]", nil
+ case "center": 
  case "left":pos="0"
  case "right":pos="in_w-1080"
  case "pan":

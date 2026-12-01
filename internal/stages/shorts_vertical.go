@@ -24,7 +24,7 @@ func CreateShortsVerticalWithPan(log *utils.Logger, video string, outDir string,
 }
 
 func CreateShortsVerticalWithPanContext(ctx context.Context, log *utils.Logger, video string, outDir string, clipSeconds int, maxWorkers int, enablePan bool) error {
- return CreateSmartShortsContext(ctx,log,video,outDir,clipSeconds,maxWorkers,0,map[bool]string{true:"pan",false:"center"}[enablePan])
+ return CreateSmartShortsContext(ctx,log,video,outDir,clipSeconds,maxWorkers,0,map[bool]string{true:"pan",false:"fit-blur"}[enablePan])
 }
 
 // CreateSmartShortsContext supports scene-aligned cuts and portrait framing.
@@ -92,6 +92,7 @@ func CreateSmartShortsContext(ctx context.Context, log *utils.Logger, video,outD
 				"-i", videoAbs,
 				"-t", fmt.Sprintf("%.6f", segment.Duration),
 
+				"-filter_complex_threads", "1",
 				"-filter_complex", filterComplex,
 
 				// Map filtered video + audio

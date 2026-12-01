@@ -25,7 +25,7 @@ func (c Config) Validate() error {
  if c.SubtitleMode=="import" && c.SubtitleSRTPath=="" {return fmt.Errorf("subtitle import requires SubtitleSRTPath")}
  if c.SubtitleMode=="whisper" && c.SubtitleSRTPath!="" {return fmt.Errorf("whisper mode cannot use SubtitleSRTPath")}
  if (c.SubtitleMode!="" || c.SubtitleSRTPath!="") && !c.CinematicEnabled {return fmt.Errorf("subtitles require cinematic rendering")}
- if c.SmartShortsCrop!="" && c.SmartShortsCrop!="center" && c.SmartShortsCrop!="left" && c.SmartShortsCrop!="right" && c.SmartShortsCrop!="pan" {return fmt.Errorf("invalid smart Shorts crop mode %q",c.SmartShortsCrop)}
+ if c.SmartShortsCrop!="" && c.SmartShortsCrop!="fit-blur" && c.SmartShortsCrop!="center" && c.SmartShortsCrop!="left" && c.SmartShortsCrop!="right" && c.SmartShortsCrop!="pan" {return fmt.Errorf("invalid smart Shorts crop mode %q",c.SmartShortsCrop)}
  if c.PreviewSeconds<0 {return fmt.Errorf("preview seconds must be nonnegative")}
  if c.RenderProfile!="" && c.RenderProfile!="1080p" && c.RenderProfile!="720p" {return fmt.Errorf("render profile must be 720p or 1080p")}
  if c.PreviewSeconds>0 && !c.CinematicEnabled {return fmt.Errorf("preview mode requires cinematic rendering")}
